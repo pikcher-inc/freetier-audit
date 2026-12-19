@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FreeTier Audit</title>
+<meta name="claude:search" content="A browser-based audit tool for AI products with a free tier. You drop a CSV of user signups and get a scored report of multi-accounts, disposable emails, datacenter and Tor IPs, bot user agents and linked account rings, with the cost of the usage they consumed. White report layout with a yellow key-figure panel, signal bars and a table of flagged accounts. Similar to a fraud or abuse scanner.">
+<meta name="description" content="Find multi-accounts and free-tier abuse in your AI app's signups. Drop a CSV, get a scored report in seconds. Runs in your browser: nothing is uploaded.">
+<style>
+@font-face{font-family:Manrope;src:url(assets/manrope-latin.woff2) format('woff2');font-weight:400 800;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--slate:light-dark(#56616c,#9ba6b2);--line:light-dark(#e2e6ea,#27313b);--panel:light-dark(#f3f5f7,#171d24);--yel:#ffd84a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+h1,h2,h3,h4{font-weight:800;line-height:1.08;margin:0 0 .5em}
+h1{font-size:clamp(32px,5.2vw,52px);letter-spacing:-.02em}
+h2{font-size:clamp(24px,3.4vw,34px);letter-spacing:-.01em}
+h3{font-size:19px}h4{font-size:16px;margin:0 0 .25em}
+p{margin:0 0 .8em}
+section,header,footer{padding-inline:max(16px,calc((100% - 1240px)/2))}
+.top{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between;padding-block:14px;border-bottom:1px solid var(--line)}
+.top b{font-size:18px;font-weight:800}.top span{color:var(--slate);font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;padding-block:36px 44px}
+@media(min-width:900px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;min-height:72vh}}
+.hero>div>p{font-size:17px;max-width:60ch;color:var(--slate)}
+.ticks{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:8px}
+.ticks li{padding-left:28px;position:relative}
+.ticks li::before{content:"";position:absolute;left:4px;top:.45em;width:12px;height:7px;border:solid var(--ink);border-width:0 0 2.5px 2.5px;transform:rotate(-45deg)}
+.tool{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px);display:grid;gap:14px}
+.drop{color:var(--ink);font-size:16px;display:grid;place-items:center;text-align:center;gap:6px;min-height:min(42vh,320px);border:2px dashed var(--slate);border-radius:14px;cursor:pointer;padding:24px;background:var(--bg);transition:border-color .15s,background .15s}
+.drop b{font-size:22px}.drop span{color:var(--slate)}
+.drop.over,.drop:hover{border-color:var(--ink)}
+.drop:focus-within{outline:3px solid var(--yel);outline-offset:2px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop svg{width:56px;height:56px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;line-height:1.1;font-family:inherit;text-decoration:none;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px}
+.btn.big{min-height:52px;font-size:17px;padding:0 26px}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.status{min-height:1.5em;margin:0;color:var(--slate);font-size:14px}.status.err{color:light-dark(#b3261e,#ff8a80)}
+#setup{display:grid;gap:12px;border-top:1px solid var(--line);padding-top:14px}
+#fileinfo{margin:0;font-weight:700}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px}
+label{display:grid;gap:4px;font-size:13px;color:var(--slate)}
+select,input[type=number]{font-size:16px;font-family:inherit;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+#results{padding-block:40px;border-top:1px solid var(--line)}
+.note{font-size:13px;color:var(--slate)}
+.kpi{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:18px}
+@media(min-width:900px){.kpi{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.slab{background:var(--yel);color:#101418;border-radius:16px;padding:clamp(20px,3vw,32px)}
+.slab .big{font-size:clamp(44px,7vw,76px);font-weight:800;line-height:1;margin-bottom:.25em;letter-spacing:-.02em}
+.slab p{font-size:17px;max-width:52ch}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.facts div{background:var(--bg);padding:18px;display:grid;align-content:center}
+.facts b{font-size:clamp(28px,4vw,40px);font-weight:800;line-height:1.1}.facts span{color:var(--slate);font-size:14px}
+.notes{margin:0 0 18px;padding-left:20px;color:var(--slate);font-size:14px}.notes:empty{display:none}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;margin:28px 0}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.bar{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3.5em;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.bt{height:12px;background:var(--panel);border-radius:6px;overflow:hidden}.bt i{display:block;height:100%;background:var(--ink);border-radius:6px}
+.bn{text-align:right;font-weight:700}
+@media(max-width:520px){.bar{grid-template-columns:minmax(0,1fr) 3em}.bt{grid-column:1/-1;grid-row:2}}
+.ring{border-top:1px solid var(--line);padding:12px 0}.ring p{margin:0 0 4px;font-size:14px;color:var(--slate)}.ring .em code{margin-right:8px}
+.thead{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:center;margin-top:10px}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);min-height:44px;cursor:pointer}.chk input{width:20px;height:20px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:13px;color:var(--slate);font-weight:700;border-bottom:1.5px solid var(--ink);padding:8px 10px 8px 0}
+td{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;vertical-align:top}
+.lvl{display:inline-block;min-width:38px;text-align:center;border-radius:6px;padding:2px 6px;font-weight:800;border:1.5px solid var(--ink)}
+.lvl.high{background:var(--ink);color:var(--bg)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.pilot{background:var(--ink);color:var(--bg);padding-block:48px}
+.pilot p,.pilot li{max-width:64ch;font-size:17px}
+.pilot ul{padding-left:20px;margin:0 0 16px}
+.pilot .btn{background:var(--yel);color:#101418;border-color:var(--yel)}
+.offer{font-size:19px!important}
+.how{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;padding-block:44px}
+@media(min-width:900px){.how{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.wl{list-style:none;padding:0;margin:0}.wl li{padding:8px 0;border-bottom:1px solid var(--line)}.wl b{display:inline-block;width:5.5em;color:var(--slate);font-size:13px}
+.code{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.code pre{margin:0;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.code button{position:absolute;top:8px;right:8px}
+footer{padding-block:24px 40px;border-top:1px solid var(--line);color:var(--slate);font-size:13px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:5.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5em;margin-inline-start:-5.5em;white-space:normal;color:var(--slate)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{.top,.hero,.pilot,.how,.actions,.thead .chk,footer{display:none!important}#results{border:0;padding:0}.slab{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><b class="pname">FreeTier Audit</b><span>Runs in your browser. Nothing is uploaded.</span></header>
+<main>
+<section class="hero">
+  <div>
+    <h1>How much of your AI free tier goes to multi&#8209;accounts?</h1>
+    <p>Drop a CSV of recent signups and get a scored abuse report in seconds: shared inboxes behind dot and plus aliases, disposable domains, datacenter and Tor IPs, bot user agents, signup rings, and what their usage cost you.</p>
+    <ul class="ticks">
+      <li>Computed on your machine: no upload, no account, no third-party requests</li>
+      <li>Only an email column is required</li>
+      <li>Signup IP, time and usage make the report much sharper</li>
+    </ul>
+  </div>
+  <div class="tool">
+    <label id="drop" class="drop">
+      <input type="file" id="file" accept=".csv,.tsv,.txt,text/csv">
+      <svg viewBox="0 0 56 56" aria-hidden="true"><rect x="10" y="6" width="36" height="44" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M18 20h20M18 28h20M18 36h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="41" cy="41" r="10" fill="#ffd84a" stroke="#101418" stroke-width="2"/><path d="M37 41l3 3 5-6" stroke="#101418" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <b>Drop your signups CSV</b>
+      <span>or tap to choose a file</span>
+    </label>
+    <button id="sample" class="btn alt" type="button">Try it with sample data</button>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <div id="setup" hidden>
+      <p id="fileinfo"></p>
+      <div id="mapping" class="map"></div>
+      <label>Cost of one usage unit, USD (credit, generation, 1K tokens)<input id="unitCost" type="number" step="0.001" min="0" inputmode="decimal"></label>
+      <button id="rerun" class="btn" type="button">Run audit again</button>
+    </div>
+  </div>
+</section>
+
+<section id="results" hidden>
+  <p id="demo-note" class="note">Sample data is synthetic: generated accounts and abuse patterns, not a real company.</p>
+  <div id="kpi" class="kpi"></div>
+  <ul id="notes" class="notes"></ul>
+  <div class="cols">
+    <div><h3>Signals found</h3><div id="signals"></div></div>
+    <div><h3>Linked account rings</h3><div id="clusters"></div></div>
+  </div>
+  <div class="thead"><h3 id="tcount"></h3><label class="chk"><input type="checkbox" id="mask"> Mask emails and IPs</label></div>
+  <div class="scroll"><table id="flagged" class="stack"><thead><tr><th>Score</th><th>Email</th><th>IP</th><th>Why</th></tr></thead><tbody id="tbody"></tbody></table></div>
+  <div class="actions">
+    <button id="dl" class="btn" type="button">Download scores CSV</button>
+    <button id="copycsv" class="btn alt" type="button">Copy scores CSV</button>
+    <button id="copysum" class="btn alt" type="button">Copy summary</button>
+    <button id="print" class="btn alt" type="button">Save as PDF</button>
+    <a id="share" class="btn alt" target="_blank" rel="noopener" hidden>Share result on X</a>
+  </div>
+</section>
+
+<section class="pilot">
+  <h2>Stop it at signup, not after the GPU bill</h2>
+  <p>We are building a live risk API with a small group of AI products. One call at signup returns a score and a suggested action: allow, ask for a phone or card, or lower the free quota. Rings seen at one pilot app are flagged at the others.</p>
+  <ul>
+    <li>Starts in shadow mode: 14 days of scoring without blocking anyone</li>
+    <li>Soft actions by default, never silent bans</li>
+    <li>A weekly report of what was caught and what it saved</li>
+  </ul>
+  <p class="offer">Founding pilot: <b id="price"></b>, limited to <b id="seats"></b> teams.</p>
+  <a id="cta" class="btn big" target="_blank" rel="noopener" hidden>Request a pilot</a>
+</section>
+
+<section class="how">
+  <div>
+    <h2>What it checks</h2>
+    <ul id="wlist" class="wl"></ul>
+  </div>
+  <div>
+    <h2>Export your signups</h2>
+    <p>Any CSV with a header row works. Example for Postgres, rename the columns to yours:</p>
+    <div class="code"><button class="btn alt sm" type="button" data-copy="sql">Copy</button><pre id="sql">SELECT id, email, created_at, signup_ip,
+       user_agent, credits_used, plan
+FROM users
+WHERE created_at &gt; now() - interval '60 days';</pre></div>
+    <p>Shared IPs can be offices, universities or mobile carriers. Treat scores as leads to review, not verdicts.</p>
+  </div>
+</section>
+</main>
+<footer>Reference data built <span id="built"></span>: <span id="ndisp"></span> disposable domains (disposable-email-domains, CC0), <span id="ndc"></span> cloud IP ranges from the AWS, Google Cloud, Oracle, DigitalOcean, Linode and Vultr feeds, and the Tor exit list. Heuristic audit: review before blocking.</footer>
+<script src="assets/config.js"></script>
+<script src="data/blocklists.js"></script>
+<script src="data/sample.js"></script>
+<script src="assets/app.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
