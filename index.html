@@ -45,7 +45,7 @@ section,header,footer{padding-inline:max(16px,calc((100% - 1240px)/2))}
 #fileinfo{margin:0;font-weight:700}
 .map{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px}
 label{display:grid;gap:4px;font-size:13px;color:var(--slate)}
-select,input[type=number]{font-size:16px;font-family:inherit;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+select,input[type=number],input[type=email],input[type=text]{font-size:16px;font-family:inherit;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 #results{padding-block:40px;border-top:1px solid var(--line)}
 .note{font-size:13px;color:var(--slate)}
 .kpi{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:18px}
@@ -84,6 +84,15 @@ td{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;vertical-align:top
 .code pre{margin:0;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .code button{position:absolute;top:8px;right:8px}
 footer{padding-block:24px 40px;border-top:1px solid var(--line);color:var(--slate);font-size:13px}
+footer .by{margin:14px 0 0;font-size:14px;color:var(--ink)}footer a{color:inherit;text-underline-offset:3px}
+dialog{border:0;border-radius:18px;padding:0;width:min(460px,calc(100vw - 32px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.35)}
+dialog::backdrop{background:rgb(16 20 24/.6)}
+dialog form{display:grid;gap:14px;padding:24px;position:relative}
+dialog h3{font-size:24px;margin:0;padding-right:40px}dialog p{margin:0;color:var(--slate);font-size:15px}
+dialog label{font-size:14px;color:var(--ink);font-weight:600}
+.x{position:absolute;top:12px;right:12px;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-size:28px;line-height:1;cursor:pointer}
+.x:focus-visible{outline:3px solid var(--yel)}
+#pf-status:empty{display:none}#pf-status.ok{color:light-dark(#1b6e3a,#7ee2a0);font-weight:700}#pf-status.err{color:light-dark(#b3261e,#ff8a80)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:5.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5em;margin-inline-start:-5.5em;white-space:normal;color:var(--slate)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{.top,.hero,.pilot,.how,.actions,.thead .chk,footer{display:none!important}#results{border:0;padding:0}.slab{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
@@ -148,8 +157,8 @@ footer{padding-block:24px 40px;border-top:1px solid var(--line);color:var(--slat
     <li>Soft actions by default, never silent bans</li>
     <li>A weekly report of what was caught and what it saved</li>
   </ul>
-  <p class="offer">Founding pilot: <b id="price"></b>, limited to <b id="seats"></b> teams.</p>
-  <a id="cta" class="btn big" target="_blank" rel="noopener" hidden>Request a pilot</a>
+  <p class="offer">Founding pilot: <b>$49/mo (locked for life)</b>, limited to <b>10 teams</b>.</p>
+  <button id="cta" class="btn big" type="button">Request a pilot</button>
 </section>
 
 <section class="how">
@@ -168,7 +177,25 @@ WHERE created_at &gt; now() - interval '60 days';</pre></div>
   </div>
 </section>
 </main>
-<footer>Reference data built <span id="built"></span>: <span id="ndisp"></span> disposable domains (disposable-email-domains, CC0), <span id="ndc"></span> cloud IP ranges from the AWS, Google Cloud, Oracle, DigitalOcean, Linode and Vultr feeds, and the Tor exit list. Heuristic audit: review before blocking.</footer>
+<footer>
+  <p>Reference data built <span id="built">Dec 2026</span>: <span id="ndisp">11,752</span> disposable domains (disposable-email-domains, CC0), <span id="ndc">4,152</span> cloud IP ranges from the AWS, Google Cloud, Oracle, DigitalOcean, Linode and Vultr feeds, and the Tor exit list. Heuristic audit: review before blocking.</p>
+  <p class="by">Built by Pikcher · <a class="tg" href="https://t.me" target="_blank" rel="noopener">Contact on Telegram</a></p>
+</footer>
+
+<dialog id="pilot-dlg" aria-labelledby="dlg-title">
+  <form id="pilot-form" action="YOUR_FORMSPREE_ENDPOINT" method="POST" novalidate>
+    <button type="button" class="x" id="dlg-close" aria-label="Close">&times;</button>
+    <h3 id="dlg-title">Request a pilot</h3>
+    <p>Founding pilot: $49/mo, locked for life. 10 teams only.</p>
+    <label>Work email *<input id="pf-email" name="email" type="email" required autocomplete="email" placeholder="you@company.com"></label>
+    <label>Project URL<input id="pf-url" name="project_url" type="text" inputmode="url" autocomplete="url" placeholder="yourapp.com"></label>
+    <label>Monthly signups<input id="pf-signups" name="monthly_signups" type="number" min="0" step="1" inputmode="numeric" placeholder="e.g. 5000"></label>
+    <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" hidden>
+    <button id="pf-send" class="btn big" type="submit">Send request</button>
+    <p id="pf-status" role="status" aria-live="polite"></p>
+    <a class="btn alt tg" href="https://t.me" target="_blank" rel="noopener">Or message directly on Telegram</a>
+  </form>
+</dialog>
 <script src="assets/config.js"></script>
 <script src="data/blocklists.js"></script>
 <script src="data/sample.js"></script>

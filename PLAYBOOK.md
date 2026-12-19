@@ -1,6 +1,6 @@
 # План: от $0 до первых оплат за 14 дней
 
-**Продукт:** бесплатный аудит злоупотребления бесплатным тарифом (free-tier) для ИИ-приложений. Аудит — это лид-магнит. Продаём пилот live-API для проверки регистраций: $199/мес.
+**Продукт:** бесплатный аудит злоупотребления бесплатным тарифом (free-tier) для ИИ-приложений. Аудит — это лид-магнит. Продаём пилот live-API для проверки регистраций: $49/мес навсегда для первых 10 команд.
 
 **Цель на 14 дней:** 20 проведённых аудитов → 5 предоплат за пилот.
 
@@ -11,10 +11,13 @@
 1. Открыть репозиторий в Safari → **Settings → Pages**.
 2. Source: **Deploy from a branch** → Branch: `main`, папка `/ (root)` → **Save**.
 3. Через 1–2 минуты сайт будет на `https://<логин>.github.io/<репо>/`.
-4. Создать форму заявки на tally.so (бесплатно). Поля: имя, email, URL продукта, регистраций в месяц, бесплатных кредитов на регистрацию.
-5. В GitHub открыть `assets/config.js` → значок карандаша → вставить ссылку на форму в `contactUrl` → **Commit**. После этого на сайте появится кнопка «Request a pilot».
+4. formspree.io → **New form** → скопировать адрес вида `https://formspree.io/f/xxxxxxx`.
+5. В GitHub открыть `assets/config.js` → значок карандаша:
+   - `formspreeEndpoint`: вместо `YOUR_FORMSPREE_ENDPOINT` вставить адрес формы;
+   - `telegramUrl`: вместо `https://t.me` вставить свою ссылку `https://t.me/логин`;
+   - **Commit**.
 
-Без формы кнопка скрыта, сайт всё равно работает.
+Пока адрес формы не вставлен, форма предлагает написать в Telegram.
 
 ## 2. Кому продаём
 
@@ -65,7 +68,7 @@
 **Оффер пилота после аудита:**
 > Your audit: {X}% of signups flagged, about ${Y} of free usage in 30 days.
 > Pilot: one API call at signup returns a risk score and a suggested action. 14 days in shadow mode first (nothing blocked), with a weekly report of what would have been caught.
-> Founding price $199/mo for the first 10 teams, month 1 prepaid, starts {date}. If shadow mode doesn't find abuse worth more than the price, full refund.
+> Founding price $49/mo, locked for life, for the first 10 teams. Month 1 prepaid, starts {date}. If shadow mode doesn't find abuse worth more than the price, full refund.
 
 ## 5. Критерии решения на день 14
 

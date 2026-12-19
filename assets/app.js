@@ -518,14 +518,38 @@ $('copysum').addEventListener('click', e => state.result && copy(summary(state.r
 $('print').addEventListener('click', () => { try { window.print(); } catch {} });
 for (const b of document.querySelectorAll('[data-copy]')) b.addEventListener('click', e => copy($(b.dataset.copy).textContent, e.currentTarget));
 
-$('built').textContent = D.built;
+$('built').textContent = new Date(D.built + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 $('ndisp').textContent = fmt(D.disposable.length);
 $('ndc').textContent = fmt(n4 + dc6.length);
 $('wlist').innerHTML = Object.values(SIG).map(s => `<li><b>${s.w >= 60 ? 'Strong' : s.w >= 25 ? 'Medium' : 'Weak'}</b> ${esc(s.label)}</li>`).join('');
-const cta = $('cta');
-if (C.contactUrl) { cta.href = C.contactUrl; cta.hidden = false; }
-$('price').textContent = C.pilotPrice || '$199/mo';
-$('seats').textContent = C.pilotSeats || 10;
+// pilot request dialog (Formspree)
+const dlg = $('pilot-dlg'), form = $('pilot-form'), pst = $('pf-status');
+const tg = C.telegramUrl || 'https://t.me';
+for (const a of document.querySelectorAll('a.tg')) a.href = tg;
+const endpoint = C.formspreeEndpoint || 'YOUR_FORMSPREE_ENDPOINT';
+form.action = endpoint;
+const say = (msg, cls) => { pst.textContent = msg; pst.className = cls || ''; };
+$('cta').addEventListener('click', () => { say(''); dlg.showModal(); $('pf-email').focus(); });
+$('dlg-close').addEventListener('click', () => dlg.close());
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('pf-email');
+  if (!email.value.trim() || !email.checkValidity()) { say('Enter a valid work email.', 'err'); email.focus(); return; }
+  if (!/^https:\/\/formspree\.io\/f\/\w+/.test(endpoint)) { say('The form is not connected yet. Please message us on Telegram.', 'err'); return; }
+  const url = $('pf-url');
+  if (url.value.trim() && !/^https?:\/\//i.test(url.value.trim())) url.value = 'https://' + url.value.trim();
+  const btn = $('pf-send');
+  btn.disabled = true;
+  say('Sending…');
+  try {
+    const r = await fetch(endpoint, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+    if (r.ok) { form.reset(); say('Thanks! We will reply to your email shortly.', 'ok'); }
+    else if (r.status === 429) say('Too many requests. Please wait a minute and try again.', 'err');
+    else { const j = await r.json().catch(() => ({})); say((j.errors || []).map(x => x.message).join(' ') || 'Could not send. Please message us on Telegram.', 'err'); }
+  } catch { say('Network error. Please try again or message us on Telegram.', 'err'); }
+  btn.disabled = false;
+});
 $('unitCost').value = C.defaultUnitCost ?? 0.04;
 for (const el of document.querySelectorAll('.pname')) el.textContent = C.productName || 'FreeTier Audit';
 
